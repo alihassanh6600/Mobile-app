@@ -1,0 +1,6 @@
+{
+  "name": "Mobile Shop",
+  "description": "Mobile shop inventory, sales, staff Gmail authorization, customer records, and gross profit management with Admin and Staff panels backed by Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

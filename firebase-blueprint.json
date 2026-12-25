@@ -1,0 +1,237 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user profile with immutable role linked to Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "email": { "type": "string", "format": "email", "description": "Verified Gmail address." },
+        "fullName": { "type": "string", "description": "Display name." },
+        "role": { "type": "string", "enum": ["admin", "staff"], "description": "Access role." },
+        "staffDocId": { "type": "string", "description": "Normalized email key in authorizedStaff (for staff)." },
+        "active": { "type": "boolean", "description": "Whether account access is active." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp." }
+      },
+      "required": ["userId", "email", "fullName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "AuthorizedStaff": {
+      "title": "AuthorizedStaff",
+      "description": "Admin-managed allowlist of Gmail addresses authorized to register as Staff.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "description": "Lowercase authorized Gmail." },
+        "fullName": { "type": "string", "description": "Staff full name." },
+        "status": { "type": "string", "enum": ["pending", "active", "deactivated", "revoked"], "description": "Staff account lifecycle status." },
+        "active": { "type": "boolean", "description": "Quick active flag enforced by rules." },
+        "linkedUid": { "type": "string", "description": "Firebase Auth UID once registered, empty when pending." },
+        "addedByUid": { "type": "string", "description": "Admin UID who added this staff record." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update server timestamp." }
+      },
+      "required": ["email", "fullName", "status", "active", "linkedUid", "addedByUid", "createdAt", "updatedAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "A mobile handset in shop inventory.",
+      "type": "object",
+      "properties": {
+        "brand": { "type": "string", "description": "Mobile manufacturer brand." },
+        "model": { "type": "string", "description": "Device model name and storage variant." },
+        "imei": { "type": "string", "description": "Unique 15-digit IMEI number." },
+        "purchaseCost": { "type": "number", "description": "Unit purchase cost in shop currency (PKR)." },
+        "status": { "type": "string", "enum": ["available", "sold"], "description": "Inventory availability status." },
+        "createdByUid": { "type": "string", "description": "Admin UID who added the handset." },
+        "soldSaleId": { "type": "string", "description": "Sale document ID once sold." },
+        "soldByUid": { "type": "string", "description": "Seller UID once sold." },
+        "soldByEmail": { "type": "string", "description": "Seller email once sold." },
+        "soldAt": { "type": "string", "format": "date-time", "description": "Timestamp when sold." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update server timestamp." }
+      },
+      "required": ["brand", "model", "imei", "purchaseCost", "status", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "ImeiIndex": {
+      "title": "ImeiIndex",
+      "description": "Uniqueness lock document keyed by IMEI to guarantee zero duplicate IMEIs.",
+      "type": "object",
+      "properties": {
+        "imei": { "type": "string", "description": "IMEI matching document ID." },
+        "inventoryId": { "type": "string", "description": "Linked inventory document ID." },
+        "createdByUid": { "type": "string", "description": "Admin UID who created this lock." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp." }
+      },
+      "required": ["imei", "inventoryId", "createdByUid", "createdAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Staff-safe sale record with NO purchaseCost and NO grossProfit fields.",
+      "type": "object",
+      "properties": {
+        "inventoryId": { "type": "string", "description": "Sold inventory document ID." },
+        "brand": { "type": "string", "description": "Mobile brand." },
+        "model": { "type": "string", "description": "Mobile model." },
+        "imei": { "type": "string", "description": "Sold device IMEI." },
+        "customerName": { "type": "string", "description": "Customer full name." },
+        "salePrice": { "type": "number", "description": "Final selling price in PKR." },
+        "soldByUid": { "type": "string", "description": "Seller Firebase Auth UID." },
+        "soldByEmail": { "type": "string", "description": "Seller verified email." },
+        "soldByName": { "type": "string", "description": "Seller display name." },
+        "soldByRole": { "type": "string", "enum": ["admin", "staff"], "description": "Seller role." },
+        "saleDateKey": { "type": "string", "description": "UTC date key YYYY-MM-DD for reports." },
+        "saleDate": { "type": "string", "format": "date-time", "description": "Sale server timestamp." }
+      },
+      "required": ["inventoryId", "brand", "model", "imei", "customerName", "salePrice", "soldByUid", "soldByEmail", "soldByName", "soldByRole", "saleDateKey", "saleDate"]
+    },
+    "SaleFinancial": {
+      "title": "SaleFinancial",
+      "description": "Admin-only sale financial ledger containing purchaseCost and grossProfit.",
+      "type": "object",
+      "properties": {
+        "saleId": { "type": "string", "description": "Matching document ID in sales collection." },
+        "inventoryId": { "type": "string", "description": "Sold inventory document ID." },
+        "brand": { "type": "string", "description": "Mobile brand." },
+        "model": { "type": "string", "description": "Mobile model." },
+        "imei": { "type": "string", "description": "Sold device IMEI." },
+        "customerName": { "type": "string", "description": "Customer full name." },
+        "purchaseCost": { "type": "number", "description": "Unit purchase cost verified against inventory." },
+        "salePrice": { "type": "number", "description": "Sale price verified against sales doc." },
+        "grossProfit": { "type": "number", "description": "Exact gross profit (salePrice - purchaseCost)." },
+        "soldByUid": { "type": "string", "description": "Seller Firebase Auth UID." },
+        "soldByEmail": { "type": "string", "description": "Seller verified email." },
+        "soldByName": { "type": "string", "description": "Seller display name." },
+        "soldByRole": { "type": "string", "enum": ["admin", "staff"], "description": "Seller role." },
+        "saleDateKey": { "type": "string", "description": "Date key YYYY-MM-DD." },
+        "saleDate": { "type": "string", "format": "date-time", "description": "Sale server timestamp." }
+      },
+      "required": ["saleId", "inventoryId", "brand", "model", "imei", "customerName", "purchaseCost", "salePrice", "grossProfit", "soldByUid", "soldByEmail", "soldByName", "soldByRole", "saleDateKey", "saleDate"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer purchase record created automatically upon each sale.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "description": "Customer full name." },
+        "brand": { "type": "string", "description": "Purchased device brand." },
+        "model": { "type": "string", "description": "Purchased device model." },
+        "imei": { "type": "string", "description": "Purchased device IMEI." },
+        "salePrice": { "type": "number", "description": "Sale price paid in PKR." },
+        "saleId": { "type": "string", "description": "Linked sale document ID." },
+        "inventoryId": { "type": "string", "description": "Linked inventory document ID." },
+        "soldByUid": { "type": "string", "description": "Seller Firebase Auth UID." },
+        "soldByEmail": { "type": "string", "description": "Seller email." },
+        "soldByName": { "type": "string", "description": "Seller display name." },
+        "soldByRole": { "type": "string", "enum": ["admin", "staff"], "description": "Seller role." },
+        "saleDate": { "type": "string", "format": "date-time", "description": "Sale server timestamp." }
+      },
+      "required": ["customerName", "brand", "model", "imei", "salePrice", "saleId", "inventoryId", "soldByUid", "soldByEmail", "soldByName", "soldByRole", "saleDate"]
+    },
+    "DeletedSaleAudit": {
+      "title": "DeletedSaleAudit",
+      "description": "Immutable Admin-only audit record created atomically when a sold mobile and its linked sale/profit records are deleted.",
+      "type": "object",
+      "properties": {
+        "inventoryId": { "type": "string", "description": "Deleted sold inventory document ID." },
+        "brand": { "type": "string", "description": "Mobile brand." },
+        "model": { "type": "string", "description": "Mobile model." },
+        "imei": { "type": "string", "description": "Device IMEI." },
+        "saleId": { "type": "string", "description": "Deleted linked sale document ID." },
+        "customerName": { "type": "string", "description": "Customer name on the deleted sale." },
+        "purchaseCost": { "type": "number", "description": "Recorded purchase cost." },
+        "salePrice": { "type": "number", "description": "Recorded selling price." },
+        "deletedProfitAmount": { "type": "number", "description": "Gross profit removed from active reports." },
+        "deletedByUid": { "type": "string", "description": "Admin Auth UID who deleted the record." },
+        "deletedByEmail": { "type": "string", "format": "email", "description": "Admin verified Gmail." },
+        "deletedAt": { "type": "string", "format": "date-time", "description": "Deletion server timestamp." }
+      },
+      "required": ["inventoryId", "brand", "model", "imei", "saleId", "customerName", "purchaseCost", "salePrice", "deletedProfitAmount", "deletedByUid", "deletedByEmail", "deletedAt"]
+    },
+    "ShopSettings": {
+      "title": "ShopSettings",
+      "description": "Shop identity, currency, and staff bill viewing policy managed by Admin.",
+      "type": "object",
+      "properties": {
+        "shopName": { "type": "string", "description": "Business display name." },
+        "currency": { "type": "string", "description": "Currency symbol/code (e.g. PKR)." },
+        "ownerContact": { "type": "string", "description": "Optional owner phone/contact line." },
+        "lowStockThreshold": { "type": "integer", "description": "Alert threshold for low available inventory." },
+        "staffBillViewPolicy": { "type": "string", "enum": ["own", "all", "none"], "description": "Controls whether staff can view own bills, all bills, or submit only." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp." }
+      },
+      "required": ["shopName", "currency", "lowStockThreshold", "updatedAt"]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "Utility bill or loan repayment entry added by Staff or Admin; editable/deletable by Admin only.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["electricity", "gas", "loan"], "description": "Bill category." },
+        "company": { "type": "string", "description": "Distribution or loan company code." },
+        "consumerNumber": { "type": "string", "description": "Consumer number for Electricity and Gas bills." },
+        "consumerId": { "type": "string", "description": "Consumer ID for Loan Repayments." },
+        "name": { "type": "string", "description": "Borrower name for Loan Repayments." },
+        "amount": { "type": "integer", "description": "Bill amount in PKR." },
+        "date": { "type": "string", "description": "Due Date (Electricity/Gas) or Date (Loan) in YYYY-MM-DD." },
+        "paymentStatus": { "type": "string", "enum": ["UNPAID", "PAID"], "description": "Bill payment state managed exclusively by Admin." },
+        "transactionId": { "type": "string", "description": "Optional payment transaction reference entered by Admin when marking PAID." },
+        "paymentDate": { "type": "string", "description": "Payment date in YYYY-MM-DD when PAID, empty otherwise." },
+        "paidBy": { "type": "string", "description": "Admin Firebase Auth UID who marked the bill PAID." },
+        "paidByName": { "type": "string", "description": "Admin display name who marked the bill PAID." },
+        "createdBy": { "type": "string", "description": "Creator Firebase Auth UID." },
+        "createdByName": { "type": "string", "description": "Creator display name." },
+        "createdByEmail": { "type": "string", "format": "email", "description": "Creator verified Gmail." },
+        "createdByRole": { "type": "string", "enum": ["admin", "staff"], "description": "Creator role." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp." }
+      },
+      "required": ["category", "company", "consumerNumber", "consumerId", "name", "amount", "date", "paymentStatus", "transactionId", "paymentDate", "paidBy", "createdBy", "createdByName", "createdByEmail", "createdByRole", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles keyed by Auth UID with strict role separation."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Optional additional Admin UID markers."
+    },
+    "/authorizedStaff/{emailKey}": {
+      "schema": { "$ref": "#/entities/AuthorizedStaff" },
+      "description": "Admin-managed Gmail allowlist for Staff registration and instant revocation."
+    },
+    "/inventory/{inventoryId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Mobile phone stock records. Staff can only read available devices and transition available to sold atomically."
+    },
+    "/imeiIndex/{imei}": {
+      "schema": { "$ref": "#/entities/ImeiIndex" },
+      "description": "Unique IMEI lock collection preventing duplicate handsets."
+    },
+    "/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Sales ledger. Staff can create entries atomically; ONLY Admin can read sales records."
+    },
+    "/saleFinancials/{saleId}": {
+      "schema": { "$ref": "#/entities/SaleFinancial" },
+      "description": "Admin-only financial ledger containing purchaseCost and grossProfit."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer purchase records created automatically on sale; readable by Admin only."
+    },
+    "/deletedSalesAudit/{auditId}": {
+      "schema": { "$ref": "#/entities/DeletedSaleAudit" },
+      "description": "Immutable Admin-only audit records written atomically when deleting sold mobiles."
+    },
+    "/bills/{billId}": {
+      "schema": { "$ref": "#/entities/Bill" },
+      "description": "Electricity, Gas, and Loan Repayment bills. Staff can create and view per Admin policy; only Admin can edit or delete."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ShopSettings" },
+      "description": "Shop configuration document readable by active staff and editable by Admin."
+    }
+  }
+}
